@@ -7,6 +7,7 @@
 <meta name="description" content="Learn chess openings, one move at a time. Practice both sides, explore variations, and build your repertoire.">
 <title>Opening Lab — Chess Opening Trainer</title>
 <link rel="stylesheet" href="./styles.css">
+<link rel="canonical" href="https://esabramowitz.github.io/chess-opening-trainer/">
 </head>
 <body>
 <header class="topbar">
@@ -21,25 +22,39 @@
 </header>
 <main>
 <section id="practice-page" class="page">
-  <div class="page-heading"><div><p class="eyebrow">YOUR TRAINING BOARD</p><h1>Practice openings</h1><p class="subheading">Build confidence in the first moves, then go deeper.</p></div><button id="new-session" class="button secondary">↻ New session</button></div>
+  <div class="page-heading"><div><p class="eyebrow">YOUR TRAINING BOARD</p><h1>Opening trainer</h1><p class="subheading">Drill a line or play a full game against a bot.</p></div><button id="new-session" class="button secondary">↻ New session</button></div>
   <div class="practice-layout">
     <aside class="setup panel">
       <h2>Session setup</h2>
-      <label for="opening-select">Opening</label>
-      <select id="opening-select"></select>
+      <div class="field"><label for="mode">Mode</label>
+      <select id="mode"><option value="practice">Practice</option><option value="play">Open play</option></select></div>
+      <div id="game-settings" hidden>
+        <div class="field"><label for="bot">Bot level</label>
+        <select id="bot"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></div>
+        <div class="field"><label for="assignment">Opening challenge</label>
+        <select id="assignment"><option value="random">Assign me an opening</option><option value="pick">Choose an opening</option></select></div>
+        <p class="small muted">Find the opening moves, then finish the game with any legal moves.</p>
+      </div>
+      <div id="opening-settings">
+      <div class="field"><label for="opening-select">Opening</label>
+      <select id="opening-select"></select></div>
       <div id="opening-summary" class="opening-summary"></div>
-      <label>Play as</label><div id="side-control" class="segments"><button data-value="w">White</button><button data-value="b">Black</button><button data-value="both">Both</button></div>
-      <label for="depth-select">Training depth</label>
-      <select id="depth-select"><option value="adaptive">Adaptive progression</option><option value="early">Recognition · early moves</option><option value="level2">Level 2 · fundamentals</option><option value="level3">Level 3 · development</option><option value="full">Full included theory</option></select>
-      <label for="opponent-select">Computer responses</label>
-      <select id="opponent-select"><option value="mixed">Common variations</option><option value="main">Main line</option><option value="weak">My weakest variations</option></select>
-      <label for="hints-select">Hints</label>
-      <select id="hints-select"><option value="request">On request</option><option value="always">Show move assistance</option><option value="none">No hints</option></select>
+      </div>
+      <div id="drill-settings">
+      <div class="field"><label>Play as</label><div id="side-control" class="segments"><button data-value="w">White</button><button data-value="b">Black</button><button data-value="both">Both</button></div></div>
+      <div class="field"><label for="depth-select">Training depth</label>
+      <select id="depth-select"><option value="adaptive">Adaptive progression</option><option value="early">Recognition · early moves</option><option value="level2">Level 2 · fundamentals</option><option value="level3">Level 3 · development</option><option value="full">Full included theory</option></select></div>
+      <div class="field"><label for="opponent-select">Computer responses</label>
+      <select id="opponent-select"><option value="mixed">Common variations</option><option value="main">Main line</option><option value="weak">My weakest variations</option></select></div>
+      </div>
+      <div class="field"><label for="hints-select">Hints</label>
+      <select id="hints-select"><option value="request">On request</option><option value="always">Show move assistance</option><option value="none">No hints</option></select></div>
       <button id="start-session" class="button primary start">Start practice <span>→</span></button>
-      <div class="setup-divider"></div>
-      <div class="setup-footer"><span>Training level</span><strong id="setup-level">1</strong></div><div class="progress-track"><div id="setup-progress"></div></div><p class="small muted" id="setup-note"></p>
+      <div id="drill-progress"><div class="setup-divider"></div>
+      <div class="setup-footer"><span>Training level</span><strong id="setup-level">1</strong></div><div class="progress-track"><div id="setup-progress"></div></div><p class="small muted" id="setup-note"></p></div>
     </aside>
     <div class="board-area">
+      <div id="challenge" class="opening-summary" aria-live="polite" hidden></div>
       <div class="board-top"><div class="player"><span class="player-icon" id="top-piece">♚</span><div><strong id="top-name">Computer</strong><small id="top-side">Black</small></div></div><div id="turn-label" class="turn-label"><span></span> White to move</div></div>
       <div id="board-wrap"><div id="board" role="grid" aria-label="Chessboard"></div><svg id="arrow-layer" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
       <div class="board-bottom"><div class="player"><span class="player-icon white" id="bottom-piece">♚</span><div><strong id="bottom-name">You</strong><small id="bottom-side">White</small></div></div><div class="board-tools"><button id="flip-btn" class="icon-btn" title="Flip board" aria-label="Flip board">⇅</button><button id="sound-btn" class="icon-btn" title="Toggle move sounds" aria-label="Toggle move sounds">♪</button><button id="clear-arrows" class="icon-btn" title="Clear arrows and marks" aria-label="Clear annotations">⌫</button></div></div>

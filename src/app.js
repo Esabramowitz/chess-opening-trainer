@@ -1,3 +1,4 @@
+import { botMove, gameResult } from './bot.js';
 import { Chess, square, index, color, uci, opposite } from './chess.js';
 import { OPENINGS, treeFor, maxDepth, explain } from './openings.js';
 import { pieceSVG } from './pieces.js';
@@ -29,12 +30,18 @@ for(const [side,label] of [['w','White openings'],['b','Black defenses']]){
  for(const o of OPENINGS.filter(o=>o.side===side)){const option=el('option','',o.name);option.value=o.id;group.append(option);} $('opening-select').append(group);
 }
 function updateSetup(){
+ const play=$('mode').value==='play';
+ $('game-settings').hidden=!play;
+ $('drill-settings').hidden=$('drill-progress').hidden=play;
+ $('opening-settings').hidden=play && $('assignment').value!=='pick';
+ $('start-session').textContent=play?'Start game →':'Start practice →';
  $('opening-select').value=opening.id;setSegments('side-control',config.side);
  $('depth-select').value=config.depth;$('opponent-select').value=config.opponent;$('opponent-select').disabled=config.side==='both';$('hints-select').value=config.hints;
  const summary=$('opening-summary');summary.replaceChildren(el('strong','',opening.eco),el('div','',opening.description));
  const r=peek(progress,opening.id,config.side);$('setup-level').textContent=r.level+' / 4';$('setup-progress').style.width=((r.level-1+(r.level<4?r.streak/2:1))/4*100)+'%';
  $('setup-note').textContent=r.level===4?'Full included theory unlocked.':(2-r.streak)+' more unassisted, error-free adaptive session'+(r.streak===1?'':'s')+' to unlock the next level.';
 }
+$('mode').onchange=$('assignment').onchange=updateSetup;
 $('opening-select').onchange=e=>{opening=OPENINGS.find(o=>o.id===e.target.value);config.side=opening.side;updateSetup();};
 $('side-control').onclick=e=>{if(e.target.dataset.value){config.side=e.target.dataset.value;updateSetup();}};
 $('depth-select').onchange=e=>{config.depth=e.target.value;updateSetup();};
@@ -45,15 +52,27 @@ $('new-session').onclick=()=>startSession();
 function feedback(kind,title,body,icon=''){
  const e=$('feedback');e.className='feedback '+kind;e.replaceChildren(el('div','feedback-title',(icon?icon+'  ':'')+title),el('p','',body));
 }
+let freePlay=false, result=null;
 function startSession(){
+ const play=$('mode').value==='play';
+ freePlay=false;
+ result=null;
+ if(play){
+  if($('assignment').value!=='pick')opening=OPENINGS[Math.floor(Math.random()*OPENINGS.length)];
+  config.side=opening.side;
+ }
  explorerToken++;$('fetch-explorer').disabled=false;$('explorer-results').replaceChildren();
- generation++;clearTimeout(timer);pending=false;game=new Chess();sessionOpening=opening;sessionConfig={...config};node=trees.get(opening.id);orientation=config.side==='b'?'b':'w';selected=null;legalMoves=[];review=-1;marks.clear();arrows=[];hintMoves=[];hintAssisted=false;attempts=correct=assisted=0;finished=false;
+ generation++;clearTimeout(timer);pending=false;game=new Chess();sessionOpening=opening;sessionConfig={...config,play,bot:$('bot').value};node=trees.get(opening.id);orientation=config.side==='b'?'b':'w';selected=null;legalMoves=[];review=-1;marks.clear();arrows=[];hintMoves=[];hintAssisted=false;attempts=correct=assisted=0;finished=false;
  $('promotion-dialog').hidden=true;pendingPromotion=null;$('hint-text').hidden=true;
  level=config.depth==='adaptive'?peek(progress,opening.id,config.side).level:config.depth==='early'?1:config.depth==='level2'?2:config.depth==='level3'?3:4;
- sessionTarget=targetDepth(opening,level);
+ sessionTarget=play?opening.recognition:targetDepth(opening,level);
  $('session-opening').textContent=opening.name;$('session-level').textContent=config.depth==='full'?'Full theory':'Level '+level;
  $('theory-content').replaceChildren(el('p','',opening.description),el('p','',opening.goals),el('p','',opening.lines.length+' curated lines · up to '+Math.ceil(maxDepth(opening)/2)+' moves. Full theory means the end of the selected included line.'));
  feedback('neutral','Your session is ready',config.side==='b'?'The computer begins as White. Watch its move and find your theoretical response.':'Find the first move for '+opening.name+'. You can request a hint if needed.','◈');
+ if(play){
+  $('session-level').textContent=sessionConfig.bot+' bot';
+  feedback('neutral','Play the '+opening.name,'Find the defining moves, then play on freely.');
+ }
  updateSetup();render();maybeComputer();
 }
 function isUserTurn(){return sessionConfig.side==='both'||game.turn===sessionConfig.side;}
@@ -89,7 +108,7 @@ function renderBoard(){
  renderArrows();
  const top=opposite(orientation),bottom=orientation;
  for(const [where,side] of [['top',top],['bottom',bottom]]){
-  $(where+'-name').textContent=sessionConfig.side==='both'?'You':sessionConfig.side===side?'You':'Computer';
+  $(where+'-name').textContent=sessionConfig.side==='both'?'You':sessionConfig.side===side?'You':sessionConfig.play?sessionConfig.bot+' bot':'Computer';
   $(where+'-side').textContent=side==='w'?'White':'Black';$(where+'-piece').classList.toggle('white',side==='w');
  }
  $('turn-label').innerHTML='<span class="'+(c.turn==='b'?'black':'')+'"></span> '+(c.turn==='w'?'White':'Black')+(finished&&review===-1?' · complete':' to move');
@@ -121,8 +140,15 @@ function render(){
  renderBoard();renderHistory();
  const ply=game.history.length, names=[...node.names];$('variation').textContent=finished?'Theory complete':names.length===1?names[0]:ply>=sessionOpening.recognition?(names.length===2?names.join(' / '):names.length+' possible variations'):'Recognize the opening';$('variation').title=names.join(' · ');
  $('depth-count').textContent=ply+' / '+Math.max(ply,sessionTarget)+' plies';$('session-bar').style.width=(finished?100:Math.min(100,ply/sessionTarget*100))+'%';$('accuracy-label').textContent=attempts?Math.round(correct/attempts*100)+'% accuracy':'— accuracy';
- $('hint-btn').disabled=$('reveal-btn').disabled=!canMove()||sessionConfig.hints==='none';
- if(canMove()&&sessionConfig.hints==='always'&&!hintMoves.length){showHint(false);renderBoard();}
+ $('challenge').hidden=!sessionConfig.play;
+ if(sessionConfig.play){
+  const goal='Play the '+sessionOpening.name+' as '+(sessionConfig.side==='w'?'White':'Black');
+  $('challenge').textContent=result || (freePlay?'Opening complete · '+(isUserTurn()?'Your turn — play any legal move.':'Bot thinking…'):goal);
+  $('variation').textContent=result || (freePlay?'Open play':goal);
+  if(freePlay)$('depth-count').textContent=ply+' plies';
+ }
+ $('hint-btn').disabled=$('reveal-btn').disabled=freePlay||!canMove()||sessionConfig.hints==='none';
+ if(!freePlay&&canMove()&&sessionConfig.hints==='always'&&!hintMoves.length){showHint(false);renderBoard();}
 }
 function goReview(ply){if(!game)return;explorerToken++;$('explorer-results').replaceChildren();$('fetch-explorer').disabled=false;review=ply===game.history.length?-1:Math.max(0,ply);selected=null;legalMoves=[];render();}
 $('first-btn').onclick=()=>goReview(0);$('prev-btn').onclick=()=>goReview(viewPly()-1);$('next-btn').onclick=()=>goReview(viewPly()+1);$('last-btn').onclick=()=>goReview(game.history.length);
@@ -150,8 +176,9 @@ function sanOptions(){return options().map(m=>game.san(m));}
 function userMove(id){
  if(!canMove())return;
  const m=game.legal().find(m=>uci(m)===id);if(!m)return;
+ if(freePlay){advance(id);afterMove();return;}
  const k=game.key(), allowed=node.children.has(id),san=game.san(m);
- attempts++;track(progress,sessionOpening.id,sessionConfig.side,k,allowed,hintAssisted);persist();updateSetup();
+ attempts++;if(!sessionConfig.play){track(progress,sessionOpening.id,sessionConfig.side,k,allowed,hintAssisted);persist();updateSetup();}
  selected=null;legalMoves=[];
  if(!allowed){
   const alternatives=known.get(k)?.get(id);
@@ -166,14 +193,29 @@ function userMove(id){
 }
 function advance(id){
  const played=game.move(id);if(!played)throw Error('Illegal theory move '+id);
- node=node.children.get(id);selected=null;legalMoves=[];marks.clear();arrows=[];hintMoves=[];$('hint-text').hidden=true;explorerToken++;$('explorer-results').replaceChildren();$('fetch-explorer').disabled=false;
+ if(!freePlay)node=node.children.get(id);
+ selected=null;legalMoves=[];marks.clear();arrows=[];hintMoves=[];$('hint-text').hidden=true;explorerToken++;$('explorer-results').replaceChildren();$('fetch-explorer').disabled=false;
  playSound(!!played.captured);return played;
 }
 function shouldFinish(){return node.children.size===0||game.history.length>=sessionTarget;}
-function afterMove(){if(shouldFinish()){complete();return;}render();maybeComputer();}
+function afterMove(){
+ if(sessionConfig.play){
+  if(!freePlay && shouldFinish()){
+   freePlay=true;
+   feedback('success',sessionOpening.name+' complete!','Play on freely. Opening hints and scoring have ended.');
+  }
+  result=gameResult(game);
+  if(result){
+   finished=true;
+   feedback('neutral',result,'Start a new game or review the moves.');
+  }
+ }else if(shouldFinish()){complete();return;}
+ render();maybeComputer();
+}
 function chooseComputer(){
- const opts=[...node.children.keys()];if(sessionConfig.opponent==='main'||opts.length===1)return opts[0];
- if(sessionConfig.opponent==='weak'){
+ if(freePlay)return botMove(game,sessionConfig.bot);
+ const opts=[...node.children.keys()];if(opts.length===1 || (!sessionConfig.play && sessionConfig.opponent==='main'))return opts[0];
+ if(!sessionConfig.play && sessionConfig.opponent==='weak'){
   // Estimate weakness at each resulting user position; prefer unpracticed or low-accuracy positions.
   const r=peek(progress,sessionOpening.id,sessionConfig.side);
   const weights=opts.map(id=>{const c=game.clone();c.move(id);const stat=r.positions[c.key()];return stat?.attempts?1+4*(1-stat.correct/stat.attempts):5;});
@@ -184,7 +226,11 @@ function chooseComputer(){
 function maybeComputer(){
  if(finished||isUserTurn())return;pending=true;render();const token=generation;
  timer=setTimeout(()=>{if(token!==generation||finished)return;pending=false;const id=chooseComputer();const m=advance(id);
-  const names=[...node.names];const existing=$('feedback').querySelector('p')?.textContent||'';
+  if(freePlay){
+   feedback('neutral','Bot played '+m.san,'Opening complete. Choose any legal move.');
+   afterMove();return;
+  }
+  const names=[...node.names];
   const line=names.length===1?' · '+names[0]:'';
   // Preserve the confirmation for the user’s previous move.
   if($('feedback').classList.contains('success'))$('feedback').append(el('p','', 'Computer: '+m.san+line+'. '+explain(m)));
@@ -219,7 +265,7 @@ $('fetch-explorer').onclick=async()=>{
   if(!data.moves?.length)result.append(el('p','small muted','No moves returned for this position.'));
  }catch(e){if(token===explorerToken)result.textContent='Live data unavailable. Practice works without it.';}finally{if(token===explorerToken)$('fetch-explorer').disabled=false;}
 };
-function train(o){opening=o;config.side=o.side;updateSetup();location.hash='practice';startSession();}
+function train(o){$('mode').value='practice';opening=o;config.side=o.side;updateSetup();location.hash='practice';startSession();}
 function renderLibrary(){
  const q=$('opening-search').value.toLowerCase().trim(),grid=$('library-grid');grid.replaceChildren();
  const subset=OPENINGS.filter(o=>(libraryFilter==='all'||o.side===libraryFilter)&&(o.name+' '+o.eco+' '+o.lines.map(l=>l.name).join(' ')).toLowerCase().includes(q));

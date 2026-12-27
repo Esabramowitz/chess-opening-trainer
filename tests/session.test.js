@@ -44,5 +44,20 @@ test('session controller: wrong moves, adaptive progression, Black and Both mode
   $('side-control').onclick({target:{dataset:{value:'both'}}});$('start-session').onclick();move('e2','e4');assert.match($('turn-label').innerHTML,/Black to move/);move('c7','c6');
   $('prev-btn').onclick();assert.match($('history-caption').textContent,/Reviewing/);$('last-btn').onclick();$('hint-btn').onclick();assert.equal($('hint-text').hidden,false);$('reveal-btn').onclick();
   assert.equal(JSON.parse(saved.get('openinglab.progress.v1')).records['caro-kann:both'].correct,2);
+  const before=saved.get('openinglab.progress.v1');
+  $('mode').value='play';$('mode').onchange();
+  $('assignment').value='pick';$('assignment').onchange();
+  $('opening-select').onchange({target:{value:'italian'}});
+  $('bot').value='Advanced';$('start-session').onclick();
+  assert.match($('challenge').textContent,/Italian Game as White/);
+  move('d2','d4');assert.match($('depth-count').textContent,/^0/);
+  move('e2','e4');move('g1','f3');move('f1','c4');
+  assert.match($('challenge').textContent,/any legal move/);
+  assert.equal($('hint-btn').disabled,true);
+  move('a2','a3');assert.match($('depth-count').textContent,/^8 plies/);
+  assert.equal(saved.get('openinglab.progress.v1'),before);
+  $('opening-select').onchange({target:{value:'caro-kann'}});
+  $('start-session').onclick();runTimers();move('c7','c6');
+  assert.match($('challenge').textContent,/any legal move/);
  }finally{globalThis.setTimeout=realSet;globalThis.clearTimeout=realClear;}
 });
