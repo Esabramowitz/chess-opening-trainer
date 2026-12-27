@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151e2c">
+<meta name="description" content="Learn chess openings, one move at a time. Practice both sides, explore variations, and build your repertoire.">
+<title>Opening Lab — Chess Opening Trainer</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#practice"><span class="brand-icon">♞</span><span>Opening<span class="brand-accent">Lab</span></span></a>
+  <nav aria-label="Main navigation">
+    <a href="#practice" data-page="practice" class="nav-link active">Practice</a>
+    <a href="#library" data-page="library" class="nav-link">Openings</a>
+    <a href="#progress" data-page="progress" class="nav-link">Progress</a>
+  </nav>
+  <span class="local-status"><span class="status-dot"></span> Saved on this device</span>
+  <button id="theme-toggle" class="icon-btn" title="Toggle light or dark theme" aria-label="Toggle light or dark theme">☼</button>
+</header>
+<main>
+<section id="practice-page" class="page">
+  <div class="page-heading"><div><p class="eyebrow">YOUR TRAINING BOARD</p><h1>Practice openings</h1><p class="subheading">Build confidence in the first moves, then go deeper.</p></div><button id="new-session" class="button secondary">↻ New session</button></div>
+  <div class="practice-layout">
+    <aside class="setup panel">
+      <h2>Session setup</h2>
+      <label for="opening-select">Opening</label>
+      <select id="opening-select"></select>
+      <div id="opening-summary" class="opening-summary"></div>
+      <label>Play as</label><div id="side-control" class="segments"><button data-value="w">White</button><button data-value="b">Black</button><button data-value="both">Both</button></div>
+      <label for="depth-select">Training depth</label>
+      <select id="depth-select"><option value="adaptive">Adaptive progression</option><option value="early">Recognition · early moves</option><option value="level2">Level 2 · fundamentals</option><option value="level3">Level 3 · development</option><option value="full">Full included theory</option></select>
+      <label for="opponent-select">Computer responses</label>
+      <select id="opponent-select"><option value="mixed">Common variations</option><option value="main">Main line</option><option value="weak">My weakest variations</option></select>
+      <label for="hints-select">Hints</label>
+      <select id="hints-select"><option value="request">On request</option><option value="always">Show move assistance</option><option value="none">No hints</option></select>
+      <button id="start-session" class="button primary start">Start practice <span>→</span></button>
+      <div class="setup-divider"></div>
+      <div class="setup-footer"><span>Training level</span><strong id="setup-level">1</strong></div><div class="progress-track"><div id="setup-progress"></div></div><p class="small muted" id="setup-note"></p>
+    </aside>
+    <div class="board-area">
+      <div class="board-top"><div class="player"><span class="player-icon" id="top-piece">♚</span><div><strong id="top-name">Computer</strong><small id="top-side">Black</small></div></div><div id="turn-label" class="turn-label"><span></span> White to move</div></div>
+      <div id="board-wrap"><div id="board" role="grid" aria-label="Chessboard"></div><svg id="arrow-layer" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+      <div class="board-bottom"><div class="player"><span class="player-icon white" id="bottom-piece">♚</span><div><strong id="bottom-name">You</strong><small id="bottom-side">White</small></div></div><div class="board-tools"><button id="flip-btn" class="icon-btn" title="Flip board" aria-label="Flip board">⇅</button><button id="sound-btn" class="icon-btn" title="Toggle move sounds" aria-label="Toggle move sounds">♪</button><button id="clear-arrows" class="icon-btn" title="Clear arrows and marks" aria-label="Clear annotations">⌫</button></div></div>
+      <div class="history-controls"><button id="first-btn" title="First position" aria-label="First position">|◀</button><button id="prev-btn" title="Previous position" aria-label="Previous position">‹</button><span id="history-caption">Starting position</span><button id="next-btn" title="Next position" aria-label="Next position">›</button><button id="last-btn" title="Latest position" aria-label="Latest position">▶|</button></div>
+    </div>
+    <aside class="coach panel">
+      <div class="coach-heading"><span class="live-label"><span></span> LEARNING</span><span id="session-level" class="level-chip">Level 1</span></div>
+      <h2 id="session-opening">Italian Game</h2><p id="variation" class="variation">Recognize the opening</p>
+      <div class="session-progress"><div><span>Session progress</span><strong id="depth-count">0 / 5</strong></div><div class="progress-track"><div id="session-bar"></div></div></div>
+      <div id="feedback" class="feedback neutral" aria-live="polite"></div>
+      <div class="coach-actions"><button id="hint-btn" class="button secondary">◈ Hint</button><button id="reveal-btn" class="button secondary">Show move</button></div>
+      <div id="hint-text" class="hint-text" hidden></div>
+      <div class="section-line"></div>
+      <div class="move-heading"><h3>Move history</h3><span id="accuracy-label">— accuracy</span></div>
+      <div id="move-list" class="move-list" aria-label="Move history"></div>
+      <div class="section-line"></div>
+      <details id="theory-details"><summary>Opening plan &amp; theory</summary><div id="theory-content"></div></details>
+      <details id="explorer-details"><summary>Move popularity</summary><p class="small muted">Optional: query the free Lichess Masters explorer for this position. May be rate-limited or unavailable.</p><button class="button secondary" id="fetch-explorer">Load master-game data</button><div id="explorer-results" aria-live="polite"></div></details>
+    </aside>
+  </div>
+  <p class="board-tip">Click or drag to move · Right-click to mark a square or draw an arrow · Use ← / → to review moves</p>
+</section>
+<section id="library-page" class="page" hidden>
+  <div class="page-heading"><div><p class="eyebrow">EXPLORE THE REPERTOIRE</p><h1>Opening library</h1><p class="subheading">Select an opening and learn the ideas behind every line.</p></div></div>
+  <div class="library-controls"><input id="opening-search" type="search" placeholder="Search openings or variations…" aria-label="Search openings"><div id="library-filter" class="segments"><button data-value="all" class="active">All</button><button data-value="w">White</button><button data-value="b">Black</button></div></div>
+  <div id="library-grid" class="library-grid"></div>
+</section>
+<section id="progress-page" class="page" hidden>
+  <div class="page-heading"><div><p class="eyebrow">YOUR REPERTOIRE</p><h1>Training progress</h1><p class="subheading">Track accuracy and unlock deeper theory as you practice.</p></div><div class="export-actions"><button id="export-btn" class="button secondary">Export</button><button id="import-btn" class="button secondary">Import</button><input type="file" accept=".json,application/json" id="import-file" hidden></div></div>
+  <div id="stats-grid" class="stats-grid"></div>
+  <div class="panel progress-panel"><h2>Opening mastery</h2><p class="muted small">Progress is tracked separately for each side and for both-sides practice.</p><div id="progress-list"></div></div>
+  <div class="panel storage-panel"><h2>About your progress</h2><p>Progress is stored in localStorage on this browser, not in an account or a server. Clearing site data or using a different browser may remove it. Export a backup to transfer your progress.</p><button id="reset-progress" class="button danger">Reset all progress</button><p id="storage-message" aria-live="polite"></p></div>
+</section>
+</main>
+<div id="promotion-dialog" class="modal" hidden><div class="panel modal-panel"><h2>Promote pawn</h2><div id="promotion-options"></div><button id="cancel-promotion" class="button secondary">Cancel</button></div></div>
+<footer><span>OpeningLab · Free opening practice</span><span>Curated training lines · No account required</span></footer>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
